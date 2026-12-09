@@ -92,6 +92,12 @@ test('a native panel is never treated as a viewer', async () => {
   assert.equal(connection.watching, false, 'and it is not asking for frames')
   assert.equal(hub.pollers.has('s1'), false, 'no poller is started to feed a picture nobody shows')
   assert.equal(hub.watched, undefined, 'and no screencast is focused on it')
+
+  // Focus keeps residency alive, yet still must not start a pixel screencast.
+  await hub.handleMessage(connection, { type: 'focus' })
+  assert.equal(connection.watching, true, 'focus still marks the panel as watched for residency')
+  assert.equal(hub.watched, undefined, 'native panel focus does not start a background screencast')
+  assert.equal(hub.pollers.has('s1'), false, 'native panel focus does not start a poller')
 })
 
 test('only an AI navigation moves a panel, a follow of the human does not', async () => {
