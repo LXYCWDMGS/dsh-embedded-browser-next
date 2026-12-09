@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # 有代理：直接从 GitHub 仓库安装
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.0.0.tgz，再用本地路径安装
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.0.tgz
+# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.0.1.tgz，再用本地路径安装
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.1.tgz
 ```
 
-> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.0.0`）。安装后同样需**完整重启 DSH 桌面端**。
+> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.0.1`）。安装后同样需**完整重启 DSH 桌面端**。
 > **从 `<= 0.2.0`（旧名 `dsh-browser-panel`）升级？** 将 `profileDir` 指向 `$DSH_HOME/browser-panel/profile` 即可保留旧版登录态。
 
 ---

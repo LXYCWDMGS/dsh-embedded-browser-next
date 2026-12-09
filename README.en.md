@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # With a proxy: install straight from the GitHub repository
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# Without one: download dsh-embedded-browser-next-1.0.0.tgz from Releases first, then:
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.0.tgz
+# Without one: download dsh-embedded-browser-next-1.0.1.tgz from Releases first, then:
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.1.tgz
 ```
 
-> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.0.0`). Fully restart DSH Desktop after installing.
+> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.0.1`). Fully restart DSH Desktop after installing.
 > **Upgrading from `<= 0.2.0` (`dsh-browser-panel`)?** Point `profileDir` at `$DSH_HOME/browser-panel/profile` to keep existing logins.
 
 ---

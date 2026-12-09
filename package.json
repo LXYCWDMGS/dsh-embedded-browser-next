@@ -1,6 +1,6 @@
 {
   "name": "dsh-embedded-browser-next",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A browser living inside the DSH host: one tab per session, 26 browser_embedded_* tools, and on-demand Sidebar / Float / Real Window human takeover — logins, 2FA, QR codes, and CAPTCHAs included.",
   "license": "MIT",
   "type": "module",

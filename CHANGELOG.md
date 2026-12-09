@@ -2,7 +2,29 @@
 
 All notable public releases of **`dsh-embedded-browser-next`** are documented here.
 
-> Upstream [`imroc/dsh-embedded-browser`](https://github.com/imroc/dsh-embedded-browser) stopped at `0.3.0` (2026-09-21). This fork continues maintenance under [`LXYCWDMGS/dsh-embedded-browser-next`](https://github.com/LXYCWDMGS/dsh-embedded-browser-next) The published package name is now **`dsh-embedded-browser-next`**, so it can be installed straight from npm and China npm mirrors; the browser data directory keeps the old path (`$DSH_HOME/embedded-browser/profile`), so existing logins survive.
+> Upstream [`imroc/dsh-embedded-browser`](https://github.com/imroc/dsh-embedded-browser) stopped at `0.3.0` (2026-09-21). This fork continues maintenance under [`LXYCWDMGS/dsh-embedded-browser-next`](https://github.com/LXYCWDMGS/dsh-embedded-browser-next). The published package name is now **`dsh-embedded-browser-next`**, so it can be installed straight from npm and China npm mirrors; the browser data directory keeps the old path (`$DSH_HOME/embedded-browser/profile`), so existing logins survive.
+
+---
+
+## 1.0.1 — 2026-12-09
+
+Window-mode fixes and clearer login-persistence documentation. No API changes.
+
+### Window fixes
+
+- **Window geometry is no longer overwritten on launch.** Headed window mode stopped forcing `--window-size` and `--window-position=0,0` on every start, so resizing or dragging the standalone window no longer snaps back immediately after it opens.
+- **Idle reclaim skips windowed sessions.** `reapOnce` now ignores sessions that live in a real window, so a window you are actually using is not closed after the 15-minute idle budget.
+- **Idle shutdown clears `forceMode`.** A whole-browser idle shutdown no longer leaves a forced mode behind, which could make a later passive wake-up pop a standalone window nobody asked for.
+- **No background screencast while a page is native.** In native-panel and windowed modes the plugin stops the `Page.startScreencast` stream, which the native guest never consumes — measurable CPU and memory savings.
+
+### Docs & UI copy
+
+- The native Sidebar and floating panel run in a **process-lifetime** webview partition (`dsh-sidebar-browser-*`, no `persist:` prefix). `README.md`, `README.en.md`, and the sidebar / float hints now say this plainly: **logins there are cleared when DSH quits and are not shared with the standalone window**. Users who need persistent, shared logins are pointed at **「独立窗口」 / Open in window**, which uses the on-disk profile.
+- Fixed the close-tab confirmation, which wrongly claimed logins "live in the shared profile and stay" — true for the window and the background browser, not for the native sidebar.
+
+### Verification
+
+- 322 automated tests across 37 files, green on Node 22 (GitHub Actions CI) and Node 24.
 
 ---
 
