@@ -12,6 +12,8 @@
 
 A browser that lives inside your DSH host: **every DSH session gets its own tab**, the AI drives it with 26 `browser_embedded_*` tools, and you watch — or take over — that same page from an **on-demand right-Sidebar tab**, a **floating panel**, or a **real browser window**.
 
+> **Important note on logins:** Sidebar and floating-panel modes run in a temporary native `<webview>` partition managed by DSH Desktop — **logins are cleared when you fully quit DSH and are not shared with the standalone window**. For sites that need persistent, shared logins across restarts (e.g., Discord, GitHub, Google), click **Open in window** in the toolbar (backed by a persistent local profile; the AI can still drive it).
+
 ---
 
 ## Quick Install
@@ -77,8 +79,8 @@ The same page can live on three visible surfaces (plus `headless` in the backgro
 
 ### Login durability across surfaces
 
-- **Host Chrome (`headless` and `window`):** Uses a persistent profile on disk (`$DSH_HOME/embedded-browser/profile`). All sessions share this profile, and logins survive restarts.
-- **Native Sidebar panel (`sidebar` and `float`):** Runs in a DSH-issued **process-lifetime** webview partition (`dsh-sidebar-browser-*`). Logins stay alive while the app is open, and are cleared when the desktop app quits. Use **Window / 独立窗口** (or `browser_embedded_present({ mode: "window" })`) when you want logins persisted across restarts.
+- **Host Chrome (`window` and `headless`):** Uses a persistent profile on disk (`$DSH_HOME/embedded-browser/profile`). **All sessions share the same logins, and they survive DSH restarts.**
+- **Native Sidebar panel (`sidebar` and `float`):** Runs in a DSH-issued **process-lifetime temporary partition** (`dsh-sidebar-browser-*`). Logins only last for the current DSH run, **are cleared when you fully quit DSH, and are not shared with the standalone window**. For sites that need persistent, shared logins across restarts, use **Open in window** in the toolbar (or `browser_embedded_present({ mode: "window" })`).
 
 ### Moving between surfaces
 

@@ -12,6 +12,8 @@
 
 一个住在 DSH 宿主里的浏览器：**每个 DSH 会话拥有独立标签页**，AI 通过 26 个 `browser_embedded_*` 工具驱动页面，而你可以通过**按需弹出的右侧栏 tab**、**窗口内浮窗**或**独立真实浏览器窗口**随时观看和接管同一页。
 
+> **关于登录态的重要说明**：侧栏与浮窗模式使用 DSH 桌面端分配的临时原生 `<webview>` 分区，**完整退出 DSH 后登录态会清空，且不与独立窗口共享**。如需跨重启长期保留并共享登录态（如 Discord、GitHub、Google 等），请点击工具栏 **「独立窗口」**（使用本地持久化 profile，AI 仍可继续操作）。
+
 ---
 
 ## 快速安装
@@ -77,8 +79,8 @@ dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.0.tgz
 
 ### 不同表面的登录态持久性
 
-- **宿主 Chrome（`headless` 与 `window`）**：使用磁盘上的持久 profile（`$DSH_HOME/embedded-browser/profile`），所有会话共享同一份登录态，**重启后依然保留**。
-- **原生右侧栏面板（`sidebar` 与 `float`）**：运行在 DSH 分配的**进程级临时分区**（`dsh-sidebar-browser-*`）中，应用运行期间登录态有效，**退出桌面端后清空**。需要跨重启保留登录的站点，请使用 **独立窗口**（或 `browser_embedded_present({ mode: "window" })`）。
+- **宿主 Chrome（`window` 独立窗口与 `headless` 后台）**：使用磁盘上的持久化 profile（`$DSH_HOME/embedded-browser/profile`），**所有会话共享同一份登录态，重启 DSH 后依然保留**。
+- **原生侧栏面板（`sidebar` 与 `float`）**：运行在 DSH 分配的**进程级临时分区**（`dsh-sidebar-browser-*`）中，仅在本次 DSH 运行期间有效，**完整退出 DSH 后登录态会清空，且不与独立窗口互通**。需要跨重启保留并共享登录态的网站，请通过工具栏 **「独立窗口」**（或 `browser_embedded_present({ mode: "window" })`）登录和使用。
 
 ### 换层与收回
 
