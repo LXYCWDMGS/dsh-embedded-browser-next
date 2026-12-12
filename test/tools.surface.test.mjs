@@ -209,3 +209,74 @@ test('a settle read never fails the action it surrounds', async () => {
     'a page read that fails must subtract an answer, never the action result',
   )
 })
+
+test('batch routes navigate and click exactly like the single tools', async () => {
+  const source = await read('lib/tools.js')
+  const start = source.indexOf('const runBatchStep')
+  assert.ok(start > 0, 'the batch step dispatcher must exist')
+  const block = source.slice(start, source.indexOf('const batch = defineTool'))
+  assert.match(block, /\^https\?/, 'navigate validates the protocol like the single tool')
+  assert.match(
+    block,
+    /manager\.clickSelector\(sessionId, step\.selector/,
+    'a selector takes the selector path, not a nested lookup that misses on fallback',
+  )
+})
+
+test('compactTools publishes the core set and nothing else', async () => {
+  const tools = await read('lib/tools.js')
+  assert.match(tools, /export const COMPACT_CORE = new Set\(\[/, 'the core set is declared')
+  assert.match(
+    tools,
+    /config\.compactTools !== true \|\| COMPACT_CORE\.has\(tool\.name\)/,
+    'the suite is filtered on it rather than rebuilt',
+  )
+  const from = tools.indexOf('COMPACT_CORE = new Set([')
+  const to = tools.indexOf('])', from)
+  const core = tools.slice(from, to)
+  for (const name of [
+    'browser_embedded_status',
+    'browser_embedded_navigate',
+    'browser_embedded_snapshot',
+    'browser_embedded_batch',
+    'browser_embedded_click',
+    'browser_embedded_fill',
+    'browser_embedded_type',
+    'browser_embedded_close',
+  ]) {
+    assert.match(core, new RegExp(`'${name}'`), `${name} must be in the compact core`)
+  }
+  const index = await read('lib/index.js')
+  assert.match(index, /compactTools: z\.boolean\(\)\.default\(false\)/, 'and it defaults to off')
+})
+
+test('every description stays short enough to bill once', async () => {
+  const source = await read('lib/tools.js')
+  const literals = [...source.matchAll(/description:\n      ("(?:[^"\\]|\\.)*"),/g)].map((match) =>
+    JSON.parse(match[1]),
+  )
+  assert.ok(literals.length >= 27, `expected every tool to use the compact form, found ${literals.length}`)
+  for (const text of literals) {
+    assert.ok(text.length > 40, `description too short: ${text.slice(0, 60)}`)
+    // The old surface ran to 1.6 KB for one tool; the schemas are billed per request.
+    assert.ok(text.length <= 700, `description still too long (${text.length}): ${text.slice(0, 60)}`)
+  }
+})
+
+test('a snapshot carries a stable selector on both surfaces', async () => {
+  for (const file of ['lib/browser.js', 'lib/client.js']) {
+    const source = await read(file)
+    assert.match(source, /const stableSelector = \(el\)/, `${file} must compute a stable selector`)
+    assert.match(source, /candidate\.length <= 40/, `${file} must cap the hint length`)
+    assert.match(source, /selector: stableSelector\(/, `${file} must attach it to every entry`)
+  }
+})
+
+test('a covered click says what is in the way on both surfaces', async () => {
+  const backend = await read('lib/browser.js')
+  assert.match(backend, /async occlusionAt\(/, 'the CDP side must probe the point')
+  assert.match(backend, /occludedBy: node/, 'and report the obstruction')
+  const panel = await read('lib/client.js')
+  assert.match(panel, /const occlusionFor = async/, 'the panel must probe the point')
+  assert.match(panel, /withOcclusion\(occlusion\)/, 'and report the obstruction')
+})
