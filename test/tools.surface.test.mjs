@@ -47,6 +47,7 @@ const REQUIRED = [
   'browser_embedded_drag',
   'browser_embedded_ask_human',
   'browser_embedded_close',
+  'browser_embedded_batch',
 ]
 
 test('every tool name is declared once — a duplicate aborts plugin load', async () => {
@@ -153,4 +154,58 @@ test('every manager method the tools call is defined in browser.js', async () =>
       `manager.${method}() is called by a tool but not defined in lib/browser.js`,
     )
   }
+})
+
+/**
+ * The batch tool and the action settle.
+ *
+ * A short routine used to cost one round trip per action — open, type, press,
+ * read — and every action answered with the same mute `ok: true`, so the model had
+ * to spend a whole snapshot to find out whether anything happened. Both are speed
+ * features, so their contract is asserted here instead of trusted.
+ */
+test('the batch tool takes ordered steps and reports how far it got', async () => {
+  const source = await read('lib/tools.js')
+  const start = source.indexOf("name: 'browser_embedded_batch'")
+  assert.ok(start > 0, 'the batch tool must exist')
+  const next = source.indexOf('defineTool({', start)
+  const block = source.slice(start, next === -1 ? undefined : next)
+
+  assert.match(block, /steps: \{/, 'steps is a declared parameter')
+  assert.match(block, /type: 'array'/, 'steps is an array')
+  assert.match(block, /stepDelayMs:/, 'the gap between steps is configurable')
+  assert.match(block, /stopOnError:/, 'the caller chooses whether one failure aborts the batch')
+  assert.match(block, /at most 12 steps/, 'the batch is bounded so one call cannot run a whole session')
+  assert.match(block, /failedStep/, 'a failure names the step that broke')
+  assert.match(block, /current/, 'the answer says where the page ended up')
+})
+
+test('every page-moving tool reports what changed, and can read the page', async () => {
+  const source = await read('lib/tools.js')
+  for (const name of [
+    'browser_embedded_navigate',
+    'browser_embedded_click',
+    'browser_embedded_type',
+    'browser_embedded_fill',
+    'browser_embedded_press',
+  ]) {
+    const start = source.indexOf(`name: '${name}'`)
+    assert.ok(start > 0, `${name} must exist`)
+    const next = source.indexOf('defineTool({', start)
+    const block = source.slice(start, next === -1 ? undefined : next)
+    assert.match(block, /withSnapshot: withSnapshotParameter/, `${name} must accept withSnapshot`)
+    assert.match(block, /withSettle\(/, `${name} must go through the settle wrapper`)
+  }
+})
+
+test('a settle read never fails the action it surrounds', async () => {
+  const source = await read('lib/tools.js')
+  const start = source.indexOf('const readIdentity =')
+  assert.ok(start > 0, 'the settle reads must be wrapped')
+  const block = source.slice(start, source.indexOf('const shortSnapshot'))
+  assert.match(
+    block,
+    /try \{[\s\S]*catch \{[\s\S]*return undefined/,
+    'a page read that fails must subtract an answer, never the action result',
+  )
 })

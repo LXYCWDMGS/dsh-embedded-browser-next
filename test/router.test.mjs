@@ -65,11 +65,15 @@ function makeManager(overrides = {}) {
 /** A hub whose guest answers through `handler`. */
 function makeHub(handler) {
   const calls = []
+  /** `[method, timeoutMs]` per call — the fast-fail budget the router asked for. */
+  const budgets = []
   return {
     calls,
+    budgets,
     guestAvailable: (sessionId) => sessionId === 'native',
-    callGuest: async (sessionId, method, params) => {
+    callGuest: async (sessionId, method, params, options) => {
       calls.push([method, params])
+      budgets.push([method, options?.timeoutMs])
       return await handler(method, params)
     },
   }
@@ -377,4 +381,70 @@ test('a panel click that lands on a cross-origin frame says the input was lost',
   const router3 = createBrowserRouter({ manager: manager3, hub: makeHub(async () => ({})) })
   const headless = await router3.clickPoint('headless-only', { x: 1, y: 2 }, {})
   assert.equal(headless.note, undefined)
+})
+
+/**
+ * Fast-fail budgets.
+ *
+ * One 30 s ceiling for every method made a dead panel look like a dead browser: a
+ * `pageInfo` that answers in milliseconds still cost half a minute to learn it was
+ * never going to answer. The budget now follows the work each method does.
+ */
+test('each method gets a budget matched to its work', async () => {
+  const { manager } = makeManager()
+  const hub = makeHub(async () => ({}))
+  const router = createBrowserRouter({ manager, hub })
+
+  await router.pageInfo('native')
+  await router.click('native', 3)
+  await router.navigate('native', 'https://example.com')
+  await router.scroll('native', 'down', {})
+
+  assert.deepEqual(hub.budgets, [
+    ['pageInfo', 4_000],
+    ['click', 6_000],
+    ['navigate', 15_000],
+    ['scroll', 6_000],
+  ])
+})
+
+test('a waitFor outlives the budget its caller asked for', async () => {
+  const { manager } = makeManager()
+  const hub = makeHub(async () => ({}))
+  const router = createBrowserRouter({ manager, hub })
+
+  await router.waitFor('native', { op: 'delay', ms: 50, timeoutMs: 30_000 })
+  await router.waitFor('native', { op: 'delay', ms: 50 })
+
+  assert.deepEqual(hub.budgets, [
+    ['waitFor', 32_000],
+    ['waitFor', 15_000],
+  ])
+})
+
+test('a timed-out panel names the method, budget and surface instead of falling back', async () => {
+  const { manager, calls } = makeManager()
+  const hub = {
+    guestAvailable: () => true,
+    callGuest: async (_sessionId, method, _params, options) => {
+      throw new Error(
+        `guest timeout: ${method} did not answer in ${options.timeoutMs} ms (is the panel busy with a dialog?)`,
+      )
+    },
+  }
+  const router = createBrowserRouter({ manager, hub })
+
+  await assert.rejects(router.pageInfo('native'), (error) => {
+    assert.equal(error.code, 'guest-timeout')
+    assert.equal(error.method, 'pageInfo')
+    assert.equal(error.timeoutMs, 4_000)
+    assert.equal(error.layer, 'sidebar')
+    assert.match(error.message, /pageInfo/)
+    assert.match(error.message, /4000 ms/)
+    assert.match(error.message, /layer=sidebar/)
+    return true
+  })
+  // A panel timeout is a fact about the panel: answering from the headless tab
+  // would describe a different browser and hide the problem.
+  assert.deepEqual(calls, [], 'a timeout must not be retried on the other browser')
 })
