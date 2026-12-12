@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import os from 'node:os'
 import path from 'node:path'
-import { homeDir, logFile } from '../lib/diagnostics.js'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createLogWriter, homeDir, logFile } from '../lib/diagnostics.js'
 
 /** Run `fn` with `vars` applied, restoring the previous values afterwards. */
 function withEnv(vars, fn) {
@@ -69,4 +70,83 @@ test('an empty override falls back to the default rather than writing nowhere', 
   withEnv({ DSH_HOME: path.join('X:', 'harness'), DSH_BROWSER_BOOT_LOG: '' }, () => {
     assert.equal(logFile('browser-boot.log', 'DSH_BROWSER_BOOT_LOG'), path.join('X:', 'harness', 'logs', 'browser-boot.log'))
   })
+})
+
+/**
+ * The buffered writer.
+ *
+ * It replaced a `statSync` + `appendFileSync` pair per line, on the path of a frame
+ * stream — the writes showed up as jitter in the frame rate the log was measuring.
+ * What must not regress: lines are batched, the ceiling truncates, and a writer that
+ * cannot reach its file is invisible.
+ */
+const tempDir = () => mkdtemp(path.join(os.tmpdir(), 'deb-log-'))
+
+test('a disabled file yields a writer that does nothing', () => {
+  const writer = createLogWriter('')
+  writer.write('ignored\n')
+  writer.flush()
+  writer.close()
+})
+
+test('queued lines land on disk in order when flushed', async () => {
+  const dir = await tempDir()
+  const file = path.join(dir, 'trace.log')
+  // A long flush interval so only the explicit flush can have written anything.
+  const writer = createLogWriter(file, { flushMs: 60_000 })
+  try {
+    writer.write('one\n')
+    writer.write('two\n')
+    writer.flush()
+    assert.equal(await readFile(file, 'utf8'), 'one\ntwo\n')
+  } finally {
+    writer.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('the writer rotates by truncating at its ceiling', async () => {
+  const dir = await tempDir()
+  const file = path.join(dir, 'stream.log')
+  await writeFile(file, 'x'.repeat(100))
+  const writer = createLogWriter(file, { flushMs: 20, rotateBytes: 50, checkEvery: 10 })
+  try {
+    writer.write(`${'y'.repeat(60)}\n`)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const text = await readFile(file, 'utf8')
+    assert.doesNotMatch(text, /x{100}/, 'the old content must be gone after rotation')
+    assert.match(text, /y{60}/, 'and the new line must be there')
+  } finally {
+    writer.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('the ceiling is not applied below it', async () => {
+  const dir = await tempDir()
+  const file = path.join(dir, 'stream.log')
+  await writeFile(file, 'keep-me\n')
+  const writer = createLogWriter(file, { flushMs: 20, rotateBytes: 1024, checkEvery: 10 })
+  try {
+    writer.write('more\n')
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    assert.equal(await readFile(file, 'utf8'), 'keep-me\nmore\n')
+  } finally {
+    writer.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('a writer that cannot reach its file stays silent', async () => {
+  const dir = await tempDir()
+  // The parent directory does not exist: every write fails, and that must not throw.
+  const writer = createLogWriter(path.join(dir, 'missing', 'x.log'), { flushMs: 10 })
+  try {
+    writer.write('lost\n')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    writer.flush()
+  } finally {
+    writer.close()
+    await rm(dir, { recursive: true, force: true })
+  }
 })

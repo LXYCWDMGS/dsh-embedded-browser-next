@@ -280,3 +280,48 @@ test('a covered click says what is in the way on both surfaces', async () => {
   assert.match(panel, /const occlusionFor = async/, 'the panel must probe the point')
   assert.match(panel, /withOcclusion\(occlusion\)/, 'and report the obstruction')
 })
+
+test('the background Chrome spends nothing on things nobody looks at', async () => {
+  const source = await read('lib/browser.js')
+  for (const flag of ['--disable-background-networking', '--disable-component-update', '--disable-default-apps']) {
+    assert.match(source, new RegExp(flag), `${flag} must be applied`)
+  }
+  assert.match(
+    source,
+    /if \(args\.includes\(flag\) !== true\) args\.push\(flag\)/,
+    'and added at most once, even when extraArgs names it too',
+  )
+})
+
+test('the panel offers a manual zoom that can hand the page back', async () => {
+  const source = await read('lib/client.js')
+  assert.match(source, /const stepZoom = \(delta\) =>/, 'zoom steps exist')
+  assert.match(source, /Math\.max\(0\.5, Math\.min\(1\.5/, 'clamped to 0.5–1.5')
+  assert.match(source, /manualZoomRef\.current !== null\) return/, 'a manual zoom suspends the width fit')
+  assert.match(source, /const resetZoom = \(\) =>/, 'and the percentage control restores it')
+  assert.match(source, /dict\.zoomAuto/, 'the auto label is localized')
+})
+
+test('the size probe is debounced and de-duplicated', async () => {
+  const source = await read('lib/client.js')
+  assert.match(source, /const reportSize = \(size\) =>/, 'one reporter for page size')
+  assert.match(source, /SIZE_DEBOUNCE_MS = 300/, 'debounced')
+  assert.match(source, /if \(key === lastSizeKey\) return/, 'identical sizes are dropped')
+  const direct = [...source.matchAll(/report\('size'/g)]
+  assert.equal(direct.length, 1, 'only the debounced reporter talks to the probe channel')
+})
+
+test('diagnostics are buffered instead of written per line', async () => {
+  const diagnostics = await read('lib/diagnostics.js')
+  assert.match(diagnostics, /export function createLogWriter/, 'the buffered writer is exported')
+  assert.match(diagnostics, /process\.once\('exit', flushAll\)/, 'and flushed on exit')
+  assert.match(await read('lib/index.js'), /bootTrace\.write\(/, 'the boot log goes through it')
+  assert.match(await read('lib/screencast.js'), /streamTrace\.write\(/, 'the stream log goes through it')
+})
+
+test('the fallback screenshot sweeps its temp directory', async () => {
+  const source = await read('lib/tools.js')
+  assert.match(source, /void pruneTempScreenshots\(tmpdir\(\)\)/, 'every fallback write sweeps')
+  const module = await read('lib/temp-shots.js')
+  assert.match(module, /export async function pruneTempScreenshots/, 'the rule is its own module')
+})
