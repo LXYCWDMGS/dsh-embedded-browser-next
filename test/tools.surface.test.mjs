@@ -325,3 +325,31 @@ test('the fallback screenshot sweeps its temp directory', async () => {
   const module = await read('lib/temp-shots.js')
   assert.match(module, /export async function pruneTempScreenshots/, 'the rule is its own module')
 })
+
+test('the size debounce is cancelled when the panel unmounts', async () => {
+  const source = await read('lib/client.js')
+  assert.match(
+    source,
+    /if \(sizeTimer !== undefined\) \{\s*\n\s*clearTimeout\(sizeTimer\)/,
+    'the effect cleanup must clear the pending probe',
+  )
+  assert.match(source, /if \(cancelled\) return/, 'and a timer that fires late must check the flag')
+})
+
+test('the zoom bounds apply to a manual value only, and only on a native guest', async () => {
+  const source = await read('lib/client.js')
+  assert.match(source, /manualZoom !== null && manualZoom <= 0\.5/, 'the lower bound guards a manual zoom')
+  assert.match(source, /manualZoom !== null && manualZoom >= 1\.5/, 'and the upper one too')
+  assert.doesNotMatch(source, /currentZoomRef\.current <= 0\.5/, 'never the automatic fit: it may sit below 0.5')
+  assert.match(source, /NATIVE_VIEW === true\s*\n\s*\? h\(/, 'the whole group is behind the native-guest check')
+})
+
+test('the browser merges extraArgs without duplicating a switch', async () => {
+  const source = await read('lib/browser.js')
+  assert.match(
+    source,
+    /appendUniqueArgs\(args, this\.config\.extraArgs\)/,
+    'the merge goes through the deduplicating helper',
+  )
+  assert.doesNotMatch(source, /args\.push\(\.\.\.this\.config\.extraArgs\)/, 'a raw spread would duplicate')
+})

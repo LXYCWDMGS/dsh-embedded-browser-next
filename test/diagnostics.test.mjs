@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import os from 'node:os'
 import path from 'node:path'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { createLogWriter, homeDir, logFile } from '../lib/diagnostics.js'
+import { createLogWriter, homeDir, logFile, openWriterCount } from '../lib/diagnostics.js'
 
 /** Run `fn` with `vars` applied, restoring the previous values afterwards. */
 function withEnv(vars, fn) {
@@ -149,4 +149,20 @@ test('a writer that cannot reach its file stays silent', async () => {
     writer.close()
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('a closed writer lets go of its exit-hook reference', async () => {
+  const dir = await tempDir()
+  const before = openWriterCount()
+  const writer = createLogWriter(path.join(dir, 'x.log'), { flushMs: 60_000 })
+  assert.equal(openWriterCount(), before + 1, 'an open writer is held for the exit flush')
+  writer.close()
+  assert.equal(openWriterCount(), before, 'and released once it is closed')
+  await rm(dir, { recursive: true, force: true })
+})
+
+test('a disabled file is never registered', () => {
+  const before = openWriterCount()
+  createLogWriter('').close()
+  assert.equal(openWriterCount(), before)
 })
