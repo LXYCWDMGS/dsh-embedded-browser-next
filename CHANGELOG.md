@@ -6,6 +6,42 @@ All notable public releases of **`dsh-embedded-browser-next`** are documented he
 
 ---
 
+## 1.1.0 — 2026-12-13
+
+Faster tool turns, a batch tool, and DSH 0.3 compatibility.
+
+### AI turn speed (P0)
+
+- **Per-method timeouts replace the single 30-second ceiling.** Guest calls now fail fast (4 s for reads, 6 s for interactions and snapshots, 15 s for navigation, waits, downloads and HTTP) instead of blocking for half a minute. A guest timeout no longer falls back to the headless browser — that would answer from a different browser than the one the human is looking at.
+- **New `browser_embedded_batch`.** Chains 1–12 steps in one call (navigate / click / fill / press / scroll / select …) with `stopOnError`, `stepDelayMs`, and optional `withSnapshot`. A failure reports `failedStep` plus the page state in `current`.
+- **Action settle and change digest.** Mutating actions wait for the page to settle and report what changed (url / title / scroll / element count), so a model stops re-reading the page just to find out.
+
+### Tool ergonomics and self-healing (P1)
+
+- All 27 tool descriptions rewritten as single decision lines (40–700 characters) instead of prose.
+- **New `compactTools` config** (default `false`): `true` publishes only the 15 highest-traffic tools. Unlike `lazyTools` this is a name whitelist and needs no skill activation.
+- **Stable snapshot hints.** Snapshot entries carry `sel=`, preferring `#id` > `[data-testid]` > `[name]` (max 40 characters) and never a positional path.
+- **Click occlusion detection.** A click landing on a covering element reports `occludedBy` and a note instead of silently doing nothing.
+
+### Rendering, resources and architecture (P2/P3)
+
+- **Manual zoom in the sidebar.** New `−` / `自动` / `+` controls (50 %–150 %); `自动` hands control back to aspect-fit. Bounded to the native view, where it actually moves the page.
+- **Async log writer.** Boot and stream logs buffer through a 250 ms `appendFile` writer with 1 MB rotation and a synchronous flush on exit, replacing per-line `statSync`.
+- **Resource flags and `extraArgs` dedup.** Chrome gains `--disable-background-networking`, `--disable-component-update` and `--disable-default-apps`; duplicate switches are folded, including ones coming from user config (two copies of the same `--disable-*` makes Chrome exit at startup).
+- **Temp screenshot cleanup.** Fallback screenshots in the system temp directory keep only the newest ten within an hour.
+- **Surface state extracted** into `lib/surface-state.js`; the router answer shape is unchanged.
+
+### DSH 0.3.0 compatibility
+
+- `engines.dsh` corrected to the top level and set to `^0.2.2-rc.5 || ^0.3.0-rc.1`. The previous nested `dsh.engines.dsh` was never read by the host, so 0.3.0-rc.1 was accepted with no declaration at all.
+- Verified against DSH `0.3.0-rc.1`: tool registration, batch, snapshot, screenshot (0.3 `attachments/v1/objects`), windowed mode, and the React 19 client runtime.
+
+### Verification
+
+- 384 automated tests, green on Node 24.
+
+---
+
 ## 1.0.1 — 2026-12-09
 
 Window-mode fixes and clearer login-persistence documentation. No API changes.

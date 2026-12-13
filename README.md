@@ -10,7 +10,7 @@
 >
 > 原作者：**roc &lt;i@roc.im&gt;**（MIT 许可，原始版权声明保留于 [`LICENSE`](LICENSE)）。接续之后的完整变更记录见 [`CHANGELOG.md`](CHANGELOG.md)。本仓库不代表原作者立场，也未获其背书。
 
-一个住在 DSH 宿主里的浏览器：**每个 DSH 会话拥有独立标签页**，AI 通过 26 个 `browser_embedded_*` 工具驱动页面，而你可以通过**按需弹出的右侧栏 tab**、**窗口内浮窗**或**独立真实浏览器窗口**随时观看和接管同一页。
+一个住在 DSH 宿主里的浏览器：**每个 DSH 会话拥有独立标签页**，AI 通过 27 个 `browser_embedded_*` 工具驱动页面，而你可以通过**按需弹出的右侧栏 tab**、**窗口内浮窗**或**独立真实浏览器窗口**随时观看和接管同一页。
 
 > **关于登录态的重要说明**：侧栏与浮窗模式使用 DSH 桌面端分配的临时原生 `<webview>` 分区，**完整退出 DSH 后登录态会清空，且不与独立窗口共享**。如需跨重启长期保留并共享登录态（如 Discord、GitHub、Google 等），请点击工具栏 **「独立窗口」**（使用本地持久化 profile，AI 仍可继续操作）。
 
@@ -18,7 +18,7 @@
 
 ## 快速安装
 
-**环境要求：** DSH 桌面端 `>= 0.1.5-rc.2`、Node.js `>= 22.19`、本机任意 Chromium 系浏览器（Chrome / Edge / Chromium，自动探测，纯 JS 免编译）。
+**环境要求：** DSH 桌面端 `^0.2.2-rc.5 || ^0.3.0-rc.1`（这两个版本已实测通过，声明见 `package.json` 的 `engines.dsh`）、Node.js `>= 22.19`、本机任意 Chromium 系浏览器（Chrome / Edge / Chromium，自动探测，纯 JS 免编译）。
 
 ### 方式一：DSH 桌面端界面安装（推荐）
 
@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # 有代理：直接从 GitHub 仓库安装
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.0.1.tgz，再用本地路径安装
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.1.tgz
+# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.1.0.tgz，再用本地路径安装
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.1.0.tgz
 ```
 
-> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.0.1`）。安装后同样需**完整重启 DSH 桌面端**。
+> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.1.0`）。安装后同样需**完整重启 DSH 桌面端**。
 > **从 `<= 0.2.0`（旧名 `dsh-browser-panel`）升级？** 将 `profileDir` 指向 `$DSH_HOME/browser-panel/profile` 即可保留旧版登录态。
 
 ---
@@ -93,7 +93,7 @@ dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.1.tgz
 ## 工作原理
 
 ```text
-AI 回合（26 个 browser_embedded_* 工具）
+AI 回合（27 个 browser_embedded_* 工具）
   └── 路由层（lib/router.js）
         ├── 原生面板在线  ──► 右侧栏 tab / 浮窗（lib/client.js）◄── 人类（鼠标 / 键盘 / 输入法）
         └── 无头 / 独立窗 ──► 宿主 Chrome · CDP（lib/browser.js）
@@ -107,9 +107,9 @@ AI 回合（26 个 browser_embedded_* 工具）
 
 ---
 
-## 工具一览（共 26 个）
+## 工具一览（共 27 个）
 
-默认配置下（`lazyTools: false`），全部 26 个 `browser_embedded_*` 工具随插件加载即注册。如需节省非浏览器对话的 prompt token，可设为 `lazyTools: true`，在调用 `browser-use` 技能（或发送 `/browser-use`）后再开闸注册。
+默认配置下（`lazyTools: false`），全部 27 个 `browser_embedded_*` 工具随插件加载即注册。如需节省非浏览器对话的 prompt token，可设为 `lazyTools: true`，在调用 `browser-use` 技能（或发送 `/browser-use`）后再开闸注册；也可以设 `compactTools: true`，只发布 15 个高频主力工具。
 
 | 分类 | 工具 | 说明 |
 |---|---|---|
@@ -120,6 +120,7 @@ AI 回合（26 个 browser_embedded_* 工具）
 | | `browser_embedded_js` | 在页面中执行单条 JS 表达式（返回可 JSON 序列化结果，默认 await Promise） |
 | | `browser_embedded_screenshot` | 截取视口、`fullPage` 或指定 `selector` 元素，以 PNG 图片附件返回（无附件服务时落盘至系统临时目录） |
 | | `browser_embedded_wait` | 等待 `selector`、`url`、`function`、`load` 或 `delay`，替代盲目 sleep |
+| **批量** | `browser_embedded_batch` | 一次调用串联 1–12 步操作（导航 / 点击 / 填写 / 按键 / 滚动 / 选择等），`stopOnError` 默认遇错即停、`stepDelayMs` 控制步间隔、可选 `withSnapshot` 返回末态快照并带上 `current` 与 `failedStep` |
 | **导航与框架** | `browser_embedded_navigate` | 打开 `http(s)` 网址（首次调用自动启动浏览器；`newTab` 用新标签页替换当前页） |
 | | `browser_embedded_tab` | `list` 列出所有页面 target、`switch` 切换本会话绑定、`close` 关闭指定标签页 |
 | | `browser_embedded_frame` | `op=open` 将跨域 iframe 的地址单独作为顶层页面打开以读取/操作（会丢失原页表单与滚动状态）；`op=back` 重载原 URL |
@@ -145,7 +146,7 @@ AI 回合（26 个 browser_embedded_* 工具）
 ## 右侧栏面板操作
 
 - **按需弹出**：会话开始使用浏览器时自动打开 **浏览器 / Browser** tab，不用浏览器的会话界面保持清爽；也可在右侧栏引导页手动打开。
-- **工具栏**：后退 / 前进 / 刷新 / 重绘、表单按键（`Tab` / `⇧Tab` / `Enter`）、**独立窗口**（切到插件托管的真实 Chromium 窗口，登录态持久保留）、**浮窗**（在 DSH 窗口内弹出浮动面板，浮动时变为 **收回**）、**设置**（实时调整驻留与闲置回收策略）以及 **结束并清理**。
+- **工具栏**：后退 / 前进 / 刷新 / 重绘、表单按键（`Tab` / `⇧Tab` / `Enter`）、**缩放**（`−` / `自动` / `+`，手动 50%–150%，点「自动」交回按面板宽高比自适应）、**独立窗口**（切到插件托管的真实 Chromium 窗口，登录态持久保留）、**浮窗**（在 DSH 窗口内弹出浮动面板，浮动时变为 **收回**）、**设置**（实时调整驻留与闲置回收策略）以及 **结束并清理**。
 - **人工接管横幅**：仅出现在发起请求的会话 tab 内，点 **我已完成** 即可让 AI 继续执行（可选附言）；tab 标签上的小圆点用于提示某会话正在等人。
 
 ---
@@ -154,7 +155,7 @@ AI 回合（26 个 browser_embedded_* 工具）
 
 - **自动探测顺序**：`browserPath` 配置 → `PATH` 上的 `google-chrome-stable` / `google-chrome` / `chromium` / `chromium-browser` / `chrome` → Playwright 缓存 → Puppeteer 缓存。
 - **headed 模式**：**Windows / macOS** 上 `mode: headed` 直接打开真实浏览器窗口，无需 Xvfb；**Linux** 上 `Xvfb` 为可选项（缺失时自动回退 `--headless=new`）。
-- **可选 `lazyTools: true`**：默认 `false` 下 26 个工具立即可用，不依赖任何技能。若设为 `true` 以节省非浏览器对话的 prompt token，则需调用 `browser-use` 技能（或发 `/browser-use`）解锁（技能名见 `lib/lazy.js` 的 `SKILL_NAME`）。
+- **可选 `lazyTools: true`**：默认 `false` 下 27 个工具立即可用，不依赖任何技能。若设为 `true` 以节省非浏览器对话的 prompt token，则需调用 `browser-use` 技能（或发 `/browser-use`）解锁（技能名见 `lib/lazy.js` 的 `SKILL_NAME`）。
 
 ---
 
@@ -210,7 +211,8 @@ AI 回合（26 个 browser_embedded_* 工具）
 | `maxLiveBrowsers` | `3` | 同时存活的原生面板浏览器上限（`0` = 不限；超限时按 LRU 回收）。 |
 | `idleShutdownMinutes` | `10` | 宿主 Chrome 空闲多久后关闭（`0` = 永不关闭）。无损回收：下次按原 URL 重开且保留 profile。可在面板「设置」里实时修改。 |
 | `autoStart` | `false` | 随 DSH 启动时立即拉起宿主 Chrome，而非首次调用时启动。 |
-| `lazyTools` | `false` | `false` = 加载即注册 26 个工具；`true` = 经 `browser-use` 技能触发后再注册。 |
+| `lazyTools` | `false` | `false` = 加载即注册 27 个工具；`true` = 经 `browser-use` 技能触发后再注册。 |
+| `compactTools` | `false` | `false` = 保持全部 27 个工具；`true` = 只发布 15 个高频主力工具（其余仍定义但不注册），按名字白名单精简，不依赖技能激活。 |
 | `aiPresent` | `'allow'` | 是否允许 AI 主动换层（`browser_embedded_present`）：`allow` / `off`。 |
 | `aiPresentFloat` | `true` | 是否允许 AI 将页面弹成浮窗。 |
 | `aiPresentWindow` | `true` | 是否允许 AI 将页面送入独立浏览器窗口。 |

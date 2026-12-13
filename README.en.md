@@ -10,7 +10,7 @@
 >
 > Original author: **roc &lt;i@roc.im&gt;** (MIT; original copyright preserved in [`LICENSE`](LICENSE)). Full history since the fork is recorded in [`CHANGELOG.md`](CHANGELOG.md). This fork is neither endorsed by nor affiliated with the original author.
 
-A browser that lives inside your DSH host: **every DSH session gets its own tab**, the AI drives it with 26 `browser_embedded_*` tools, and you watch — or take over — that same page from an **on-demand right-Sidebar tab**, a **floating panel**, or a **real browser window**.
+A browser that lives inside your DSH host: **every DSH session gets its own tab**, the AI drives it with 27 `browser_embedded_*` tools, and you watch — or take over — that same page from an **on-demand right-Sidebar tab**, a **floating panel**, or a **real browser window**.
 
 > **Important note on logins:** Sidebar and floating-panel modes run in a temporary native `<webview>` partition managed by DSH Desktop — **logins are cleared when you fully quit DSH and are not shared with the standalone window**. For sites that need persistent, shared logins across restarts (e.g., Discord, GitHub, Google), click **Open in window** in the toolbar (backed by a persistent local profile; the AI can still drive it).
 
@@ -18,7 +18,7 @@ A browser that lives inside your DSH host: **every DSH session gets its own tab*
 
 ## Quick Install
 
-**Requirements:** DSH Desktop `>= 0.1.5-rc.2`, Node.js `>= 22.19`, and a Chromium-based browser (Chrome / Edge / Chromium, auto-detected, no build step).
+**Requirements:** DSH Desktop `^0.2.2-rc.5 || ^0.3.0-rc.1` (both verified, declared as `engines.dsh`), Node.js `>= 22.19`, and a Chromium-based browser (Chrome / Edge / Chromium, auto-detected, no build step).
 
 ### Option 1: DSH Desktop UI (Recommended)
 
@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # With a proxy: install straight from the GitHub repository
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# Without one: download dsh-embedded-browser-next-1.0.1.tgz from Releases first, then:
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.0.1.tgz
+# Without one: download dsh-embedded-browser-next-1.1.0.tgz from Releases first, then:
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.1.0.tgz
 ```
 
-> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.0.1`). Fully restart DSH Desktop after installing.
+> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.1.0`). Fully restart DSH Desktop after installing.
 > **Upgrading from `<= 0.2.0` (`dsh-browser-panel`)?** Point `profileDir` at `$DSH_HOME/browser-panel/profile` to keep existing logins.
 
 ---
@@ -93,7 +93,7 @@ The same page can live on three visible surfaces (plus `headless` in the backgro
 ## Architecture
 
 ```text
-AI Turn (26 browser_embedded_* tools)
+AI Turn (27 browser_embedded_* tools)
   └── Router (lib/router.js)
         ├── Native Panel active ──► Right-Sidebar Tab / Float (lib/client.js) ◄── Human (mouse / keyboard / IME)
         └── Headless / Window   ──► Host Chrome via CDP (lib/browser.js)
@@ -107,9 +107,9 @@ AI Turn (26 browser_embedded_* tools)
 
 ---
 
-## Tools (26 Total)
+## Tools (27 Total)
 
-By default (`lazyTools: false`), all 26 `browser_embedded_*` tools register at plugin load. Set `lazyTools: true` if you want to keep their schemas off the prompt until the `browser-use` skill is invoked (or `/browser-use` is typed).
+By default (`lazyTools: false`), all 27 `browser_embedded_*` tools register at plugin load. Set `lazyTools: true` if you want to keep their schemas off the prompt until the `browser-use` skill is invoked (or `/browser-use` is typed); `compactTools: true` publishes only the 15 most-used tools.
 
 | Category | Tool | What it does |
 |---|---|---|
@@ -120,6 +120,7 @@ By default (`lazyTools: false`), all 26 `browser_embedded_*` tools register at p
 | | `browser_embedded_js` | Evaluate a JS expression in the page (JSON-serializable result; awaits promises by default) |
 | | `browser_embedded_screenshot` | Capture viewport, `fullPage`, or a `selector` clip as a PNG image attachment (falls back to OS temp dir if attachments are unavailable) |
 | | `browser_embedded_wait` | Wait for `selector`, `url`, `function`, `load`, or `delay` instead of fixed sleeps |
+| **Batch** | `browser_embedded_batch` | Chain 1–12 steps in one call (navigate / click / fill / press / scroll / select …); `stopOnError` stops at the first failure, `stepDelayMs` paces steps, optional `withSnapshot` returns the final snapshot plus `current` and `failedStep` |
 | **Navigate & Frames** | `browser_embedded_navigate` | Open an `http(s)` URL (starts browser on first use; `newTab` replaces the session's tab) |
 | | `browser_embedded_tab` | `list` all page targets, `switch` this session to another tab, or `close` a tab |
 | | `browser_embedded_frame` | `op=open` opens a cross-origin iframe's URL as the top document to read/interact (destructive to parent page state); `op=back` reloads the original URL |
@@ -145,7 +146,7 @@ By default (`lazyTools: false`), all 26 `browser_embedded_*` tools register at p
 ## Sidebar Panel Controls
 
 - **On-demand tab:** The **Browser / 浏览器** tab opens automatically when a session starts using the browser; conversations that never touch the browser show no extra tab. You can also open it manually from the right-Sidebar guide page.
-- **Toolbar:** Back / Forward / Reload / Repaint, keyboard helpers (`Tab` / `⇧Tab` / `Enter`), **Window / 独立窗口** (promote to the plugin's real Chromium window with persistent profile), **Float / 浮窗** (pop out inside DSH; toggles to **Dock / 收回** while floating), **Settings / 设置** (adjust residency & idle shutdown live), and **Close tab / 结束并清理**.
+- **Toolbar:** Back / Forward / Reload / Repaint, keyboard helpers (`Tab` / `⇧Tab` / `Enter`), **Zoom** (`−` / `Auto` / `+`, manual 50%–150%, **Auto** hands control back to aspect-fit), **Window / 独立窗口** (promote to the plugin's real Chromium window with persistent profile), **Float / 浮窗** (pop out inside DSH; toggles to **Dock / 收回** while floating), **Settings / 设置** (adjust residency & idle shutdown live), and **Close tab / 结束并清理**.
 - **Hand-over banner:** Appears only in the requesting session's tab with a **Done / 我已完成** button (plus an optional note back to the AI). A small dot on the tab chip signals a pending human request.
 
 ---
@@ -154,7 +155,7 @@ By default (`lazyTools: false`), all 26 `browser_embedded_*` tools register at p
 
 - **Auto-detection order:** `browserPath` config → `google-chrome-stable` / `google-chrome` / `chromium` / `chromium-browser` / `chrome` on `PATH` → Playwright cache → Puppeteer cache.
 - **Headed mode:** On **Windows and macOS**, `mode: headed` opens a real browser window directly (no Xvfb needed). On **Linux**, `Xvfb` on `PATH` is optional (falls back to `--headless=new` when absent).
-- **Optional `lazyTools: true`:** By default (`false`), all 26 tools are ready immediately with no skill required. Set `lazyTools: true` to save prompt tokens on non-browser turns, then invoke the `browser-use` skill (or type `/browser-use`) to unlock them (`SKILL_NAME` in `lib/lazy.js`).
+- **Optional `lazyTools: true`:** By default (`false`), all 27 tools are ready immediately with no skill required. Set `lazyTools: true` to save prompt tokens on non-browser turns, then invoke the `browser-use` skill (or type `/browser-use`) to unlock them (`SKILL_NAME` in `lib/lazy.js`).
 
 ---
 
@@ -210,7 +211,8 @@ Override fields in your `cordis.patch.yml` (the `config` object is replaced as a
 | `maxLiveBrowsers` | `3` | Maximum concurrently live panel browsers (`0` = unlimited; LRU evicted first). |
 | `idleShutdownMinutes` | `10` | Minutes before idle host Chrome shuts down (`0` = never). Lossless: tabs reopen at last URL and profile stays intact. Editable live in panel Settings. |
 | `autoStart` | `false` | Launch host Chrome at DSH startup instead of on first tool call. |
-| `lazyTools` | `false` | `false` = register all 26 tools at load; `true` = gate behind the `browser-use` skill. |
+| `lazyTools` | `false` | `false` = register all 27 tools at load; `true` = gate behind the `browser-use` skill. |
+| `compactTools` | `false` | `false` = keep all 27 tools; `true` = publish only the 15 most-used ones (the rest stay defined but unregistered), a name-based whitelist that needs no skill activation. |
 | `aiPresent` | `'allow'` | Allow (`allow`) or refuse (`off`) agent-initiated surface moves (`browser_embedded_present`). |
 | `aiPresentFloat` | `true` | Allow agent to pop the page into a floating panel. |
 | `aiPresentWindow` | `true` | Allow agent to move the page into a real browser window. |
