@@ -17,16 +17,14 @@
     "README.en.md"
   ],
   "engines": {
-    "node": ">=22.19"
+    "node": ">=22.19",
+    "dsh": "^0.2.2-rc.5 || ^0.3.0-rc.1"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/schemastery": "*"
   },
   "dsh": {
-    "engines": {
-      "dsh": ">=0.1.5-rc.2"
-    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
