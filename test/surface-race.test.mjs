@@ -96,7 +96,7 @@ test('without a native guest openWindow keeps its old options', async () => {
 test('restoreFromWindow seeds the URL ref and clears the panel-layer state', () => {
   assert.match(client, /if \(typeof answer\.url === 'string' && \/\^https\?:\\\/\\\/\/i\.test\(answer\.url\)\)/)
   assert.match(client, /statusUrlRef\.current = answer\.url/)
-  const body = client.slice(client.indexOf('const restoreFromWindow = async () => {'), client.indexOf('const tryPendingFloat'))
+  const body = client.slice(client.indexOf('const restoreFromWindow = async () => {'), client.indexOf('const tryPendingFloat = useCallback'))
   for (const line of ['ourFloatRef.current = false', 'ourFloatPaneRef.current = undefined', 'manualZoomRef.current = null']) {
     assert.ok(body.includes(line), `restoreFromWindow must reset: ${line}`)
   }
@@ -107,7 +107,9 @@ test('floating from the window waits for the restored guest instead of a blind 6
   assert.match(client, /pendingFloatRef\.current = true/)
   assert.match(client, /const tryPendingFloat = useCallback\(\(\) => \{/)
   assert.match(client, /if \(nativeReady === true\) tryPendingFloat\(\)/)
-  assert.match(client, /pendingFloatTimerRef\.current = setTimeout\(\(\) => tryPendingFloat\(\), 3_000\)/, 'bounded fallback exists')
+  assert.match(client, /pendingFloatTimerRef\.current = setTimeout\(\(\) => tryPendingFloatRef\.current\?\.\(\), 3_000\)/, 'bounded fallback exists and goes through the latest-ref')
+  assert.match(client, /const tryPendingFloatRef = useRef\(null\)/)
+  assert.match(client, /tryPendingFloatRef\.current = tryPendingFloat/)
 })
 
 test('window-closed clears panel-layer state and tells the truth in both languages', () => {
