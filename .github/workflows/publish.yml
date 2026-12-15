@@ -1,0 +1,41 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Verify release tag matches package.json
+        if: github.event_name == 'release'
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          echo "Tag version: $TAG_VER, package.json version: $PKG_VER"
+          test "$TAG_VER" = "$PKG_VER"
+
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: npm publish --access public --provenance
+
+      - name: Trigger npmmirror sync
+        run: |
+          curl -fsS -X PUT https://registry-direct.npmmirror.com/dsh-embedded-browser-next/sync || true

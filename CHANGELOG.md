@@ -6,6 +6,40 @@ All notable public releases of **`dsh-embedded-browser-next`** are documented he
 
 ---
 
+## 1.2.0 — 2026-12-15
+
+Smoother DSH UI performance, clearer AI surface guidance, race-free surface switching, a rebuilt Settings drawer, and DSH 0.3.0-rc.2 auth compatibility.
+
+### Performance & DSH UI smoothness
+
+- **No hidden shadow loading while browsing natively.** Guest navigation (`view-nav`) now calls `manager.recordUrl()` instead of shadow-navigating headless Chrome in the background; native panel WebSocket connections pass `native=1` so `welcome()` skips `seedFrame()`, and `pushState()` uses light status queries for native guests.
+- **Zero-observer link interception & event-driven downloads.** Replaced the full-DOM `MutationObserver` in `lib/client.js` with a single capture-phase click listener for `a[target="_blank"]`, and replaced 1 s `executeJavaScript` download polling with an event-driven `__DEB_DL_READY__` message hook.
+- **Reduced background polling & async trace logs.** Merged `/sessions` polling between `BrowserTabTitle` and `watchSessions` into a shared subscriber (slowing to 20 s when hidden), disabled the 3 s metrics timer in native view mode, and switched `lib/routes.js` `trace()` to the async log writer.
+
+### AI surface guidance
+
+- **Unified layer & login vocabulary across prompts and tools.** Updated `systemPrompt`, `LAYER_NOTE`, and `navigate` / `status` / `present` tool copy so the AI knows when to proactively switch to `window` mode (persistent logins across restarts, shared profile, cross-origin iframes).
+- **`surfaceCapabilities` in `browser_embedded_status`.** Status responses now include `surfaceCapabilities: { persistentProfile, crossOriginFrameClick }` so models can decide based on live layer capabilities.
+
+### Surface switching & race fixes
+
+- **Live URL sync into `window` and back.** `openWindow` now queries the live native guest URL (with `lastUrls` fallback) before opening the standalone window, and `restoreFromWindow()` updates the panel URL before unmounting windowed state while resetting float refs and manual zoom (`setManualZoom(null)`).
+- **Deterministic `window → float` transition.** Replaced the fixed 600 ms sleep in `toggleFloat` with a `pendingFloatRef` + `nativeReady` handshake (plus a 3 s fallback and unmount cleanup), cleared stale titles on navigation, and fixed `window-closed` zh/en copy.
+
+### Rebuilt Settings panel
+
+- **Live switches, presets, and one-click reclaim.** Added live-applied AI surface permissions (`aiPresent`, `aiPresentFloat`, `aiPresentWindow`, with sub-toggles disabled when `aiPresent === 'off'`), restart-noted `compactTools`, a live runtime summary (`liveGuests`, `browserRunning`, `browserMode`), a scrollable drawer (`max-height: 55%`), save feedback (`已保存 ✓`), three one-click presets (**省内存 / Memory Saver**, **均衡 / Balanced**, **多任务常驻 / Multi-task**), and **释放闲置内存 / Reclaim idle memory** (`POST /reclaim-now`).
+
+### DSH 0.3.0-rc.2 compatibility
+
+- **Dual 0.2.x / 0.3.0+ webServer auth contract.** Added `auth: 'required'` to all 13 HTTP routes and the `/stream` upgrade route, introduced `rejectionFor(connection, req, peer)` (supporting both 0.2.x `connection.requestRejection` and 0.3.0+ `PeerScope`), updated the upgrade handler to `(req, socket, head, peer)` forwarding `head`, and made `connection` lazily resolved via `ctx.inject(['webServer'], ...)`. Fixed the sidebar panel hanging on "checking browser..." in DSH `0.3.0-rc.2`.
+
+### Verification
+
+- 434 automated tests across 49 test files, green on Node 24; verified live on DSH Desktop `0.3.0-rc.2`.
+
+---
+
 ## 1.1.0 — 2026-12-13
 
 Faster tool turns, a batch tool, and DSH 0.3 compatibility.
