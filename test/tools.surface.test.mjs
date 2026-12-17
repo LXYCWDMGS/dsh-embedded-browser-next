@@ -132,7 +132,8 @@ test('ask_human asks again who saw the page after the hand-over', async () => {
   // pressed (measured 2026-11-27). The answer has to be re-read after the exchange.
   const source = await read('lib/tools.js')
   assert.match(source, /hub\?\.guestAvailable\?\.\(sessionId\)/, 're-checks availability after the human answers')
-  assert.match(source, /via: seen \? 'panel' : 'headless'/, 'and reports the re-checked answer')
+  assert.match(source, /const via = handoverVia\(\{ panelSeen, mode: manager\.mode \}\)/, 'and reports the re-checked three-way answer')
+  assert.match(source, /hint: via !== 'headless'/, 'no headless hint when the standalone window showed the banner')
 })
 
 test('every manager method the tools call is defined in browser.js', async () => {

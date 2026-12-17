@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { HumanBroker } from '../lib/human.js'
+import { HumanBroker, handoverVia } from '../lib/human.js'
 
 function broker() {
   const events = []
@@ -86,11 +86,16 @@ test('a timeout resolves as timeout and clears the slot', async () => {
 })
 
 test('cancel clears the slot and reports the reason to the waiting call', async () => {
-  const { human } = broker()
+  const { human, events } = broker()
   const pending = human.ask('s1', 'cancelled')
+  const request = human.snapshot('s1')
   assert.equal(human.cancel('s1', 'the tab was closed'), true)
   assert.equal((await pending).status, 'the tab was closed')
   assert.equal(human.has('s1'), false)
+  assert.ok(
+    events.some((event) => event.type === 'human-cancelled' && event.id === request.id && event.reason === 'the tab was closed'),
+    'cancel emits its own event so an in-page banner can be torn down without waiting for a click',
+  )
 })
 
 test('cancel on an idle session is a no-op', () => {
@@ -116,4 +121,12 @@ test('a request without an explicit budget still reports its own timeout', () =>
   const entry = human.snapshot('s1')
   assert.equal(entry.timeoutMs, 600_000)
   human.cancelAll('done')
+})
+
+test('handoverVia distinguishes a panel, a standalone window and a truly headless tab', () => {
+  assert.equal(handoverVia({ panelSeen: true, mode: 'headed' }), 'panel', 'a mounted guest wins even in a headed process')
+  assert.equal(handoverVia({ panelSeen: true, mode: 'headless' }), 'panel')
+  assert.equal(handoverVia({ panelSeen: false, mode: 'headed' }), 'window', 'no guest + headed = the standalone window')
+  assert.equal(handoverVia({ panelSeen: false, mode: 'headless' }), 'headless')
+  assert.equal(handoverVia({ mode: undefined }), 'headless')
 })

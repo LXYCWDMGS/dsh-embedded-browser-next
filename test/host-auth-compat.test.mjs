@@ -86,7 +86,7 @@ const LIVE_PEER = { signal: { aborted: false } }
 
 test('every HTTP route declares auth: required', () => {
   const routes = makeRoutes(makeDeps())
-  assert.equal(routes.length, 13)
+  assert.equal(routes.length, 16)
   for (const route of routes) {
     assert.equal(route.auth, 'required', `${route.path} must declare auth: required`)
   }
