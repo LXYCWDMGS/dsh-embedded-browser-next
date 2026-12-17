@@ -103,7 +103,9 @@ test('openWindow detaches the panel guest so tools stop answering from it', asyn
     broadcast: (message, sessionId) => {
       broadcasts.push([message, sessionId])
       order.push('broadcast')
-      available = false
+      // Only the reclaim asks the panel's guest to let go; the opening
+      // transition broadcast that precedes it must not detach anything.
+      if (message.type === 'reclaim') available = false
     },
     markWindowed: (sessionId) => {
       windowed.add(sessionId)
@@ -119,7 +121,10 @@ test('openWindow detaches the panel guest so tools stop answering from it', asyn
   const router = createBrowserRouter({ manager: makeManager({ mode: 'headless' }), hub })
   const result = await router.openWindow('s')
   assert.equal(result.panelDetached, true)
-  assert.deepEqual(broadcasts[0], [{ type: 'reclaim', sessionId: 's', reason: 'window' }, 's'])
+  assert.deepEqual(
+    broadcasts.find(([message]) => message.type === 'reclaim'),
+    [{ type: 'reclaim', sessionId: 's', reason: 'window' }, 's'],
+  )
   assert.ok(order.includes('push:true'), 'the panel is told about the window after the mark')
   assert.ok(order.indexOf('mark') < order.indexOf('push:true'), 'the state that reaches the panel already says windowed')
 })

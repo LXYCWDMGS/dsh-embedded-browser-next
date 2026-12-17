@@ -242,7 +242,7 @@ function findButton(tree, labels) {
  * between the column and a floating panel; wiring the button to anything else
  * (a second tab, a reload, a new page) would look right and lose the page.
  *
- * Hook index 5 is `open` in `SessionPanel` — the toolbar, and with it the float
+ * Hook index 7 is `open` in `SessionPanel` — the toolbar, and with it the float
  * control, only exists once a browser is attached to the tab. Seed it so the
  * render reaches the branch under test. Each `mountPanel` call loads a fresh
  * copy so the hook counter starts at zero.
@@ -251,10 +251,10 @@ function findButton(tree, labels) {
  * cost of testing a component without a renderer, so they are named once here
  * instead of scattered through the file.
  */
-const HOOK_OPEN = 6
-const HOOK_HUMAN = 14
+const HOOK_OPEN = 7
+const HOOK_HUMAN = 15
 /** `mountStage`: what the native surface is waiting for. */
-const HOOK_MOUNT_STAGE = 4
+const HOOK_MOUNT_STAGE = 5
 
 function mountPanel({ isFloating, controller, seeds = { [HOOK_OPEN]: true } }) {
   const definition = loadClient(seeds)
@@ -357,4 +357,3 @@ test('the input paths refuse a collapsed panel instead of reporting success', ()
   assert.ok(source.includes('dict.panelCollapsed'), 'and says why, in words')
   assert.ok((source.match(/dict\.panelCollapsed/g) ?? []).length >= 2, 'both the element path and the explicit-point path')
 })
-
