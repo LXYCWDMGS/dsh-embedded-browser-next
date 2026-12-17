@@ -148,7 +148,7 @@ AI 回合（27 个 browser_embedded_* 工具）
 
 - **按需弹出**：会话开始使用浏览器时自动打开 **浏览器 / Browser** tab，不用浏览器的会话界面保持清爽；也可在右侧栏引导页手动打开。
 - **工具栏**：后退 / 前进 / 刷新 / 重绘、表单按键（`Tab` / `⇧Tab` / `Enter`）、**缩放**（`−` / `自动` / `+`，手动 50%–150%，点「自动」交回按面板宽高比自适应）、**独立窗口**（切到插件托管的真实 Chromium 窗口，登录态持久保留）、**浮窗**（在 DSH 窗口内弹出浮动面板，浮动时变为 **收回**）、**设置**（实时运行状态、三档预设「省内存 / 均衡 / 多任务常驻」、一键 **释放闲置内存**、AI 换层权限开关、**人工接管提示音** 开关、`compactTools` 精简模式，以及 **站点授权与清理**——按域名随时收回/重新放出 AI 访问权限、单站清登录与一键清空全部缓存与登录态）以及 **结束并清理**。
-- **人工接管横幅**：在侧栏/浮窗中显示于发起请求的会话 tab 内；处于 **独立窗口** 时，插件还会直接通过 CDP 在独立窗口页面右上角注入隔离的 Shadow DOM 悬浮条（跨 SSO/扫码跳转不丢失，不走网页 `fetch`、不受 CSP 限制），两边任一处点 **我已完成** 即可同步消隐并让 AI 继续执行（可选附言）；tab 标签上的小圆点用于提示某会话正在等人。默认在请求到达时响一次提示音（Windows/macOS 播系统提示音，远程 Web UI 用 Web Audio 合成柔和双音，宿主播放失败时自动回退 Web 音；按请求去重，可在设置中关闭）。
+- **人工接管横幅**：在侧栏/浮窗中显示于发起请求的会话 tab 内；处于 **独立窗口** 时，插件还会直接通过 CDP 在独立窗口页面右上角注入隔离的 Shadow DOM 悬浮条（跨 SSO/扫码跳转不丢失，不走网页 `fetch`、不受 CSP 限制），两边任一处点 **我已完成** 即可同步消隐并让 AI 继续执行（可选附言）；tab 标签上的小圆点用于提示某会话正在等人。默认在请求到达时响一次提示音（Windows 播放自带的约 0.41 秒高响度双音提醒，macOS 播系统提示音，远程 Web UI 用 Web Audio 合成柔和双音，宿主播放失败时自动回退 Web 音；按请求去重，可在设置中关闭）。
 
 ---
 
@@ -218,7 +218,7 @@ AI 回合（27 个 browser_embedded_* 工具）
 | `aiPresentFloat` | `true` | 是否允许 AI 将页面弹成浮窗。 |
 | `aiPresentWindow` | `true` | 是否允许 AI 将页面送入独立浏览器窗口。 |
 | `askHumanTimeoutSeconds` | `600` | `browser_embedded_ask_human` 默认等待超时（秒）。 |
-| `askHumanSound` | `true` | `ask_human` 请求到达时播放提示音（Windows/macOS 用系统提示音，其他/失败回退面板 Web Audio）；可在设置面板热开关并持久化。 |
+| `askHumanSound` | `true` | `ask_human` 请求到达时播放提示音（Windows 播自定义高响度双音 WAV，macOS 播系统提示音，其他/失败回退面板 Web Audio）；可在设置面板热开关并持久化。 |
 | `startTimeoutMs` | `20000` | Chrome 启动后等待 DevTools 就绪的超时（毫秒）。 |
 | `streamTransport` | `'mjpeg'` | 回退画面的传输方式：`mjpeg`（`<img>` 管线）或 `ws`（canvas 回退）。 |
 | `screencastQuality` | `'balanced'` | 推流 JPEG 画质：`smooth`（70）、`balanced`（85）、`sharp`（95）。 |
@@ -269,7 +269,7 @@ dsh plugin --profile desktop remove dsh-embedded-browser-next
 ## 开发与测试
 
 ```sh
-npm test   # 运行全部 55 个单元测试文件（499 项）
+npm test   # 运行全部 55 个单元测试文件（501 项）
 ```
 
 插件日志写入 `$DSH_HOME/logs/`（`browser-boot.log`、`browser-import.log`、`browser-stream.log`、`panel-trace.log`）；设置 `DSH_BROWSER_TRACE=off` 可关闭面板追踪日志。

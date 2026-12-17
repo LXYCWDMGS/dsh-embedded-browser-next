@@ -4,7 +4,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
 
@@ -13,6 +13,8 @@ process.env.DSH_BROWSER_STREAM_LOG = 'off'
 const { BASE_PATH, makeRoutes } = await import('../lib/routes.js')
 const {
   HOST_SOUND_TIMEOUT_MS,
+  buildHostCueWav,
+  ensureHostCueFile,
   hostSoundCommand,
   humanSoundMode,
   playHostSound,
@@ -86,8 +88,8 @@ test('humanSoundMode: muting wins, Windows/macOS use the host, everything else f
   assert.equal(humanSoundMode({ enabled: true, platform: 'freebsd' }), 'web')
 })
 
-test('hostSoundCommand carries the exact native commands and 3 s timeout', () => {
-  assert.equal(HOST_SOUND_TIMEOUT_MS, 3000)
+test('hostSoundCommand carries the exact native commands and a launch-safe 10 s timeout', () => {
+  assert.equal(HOST_SOUND_TIMEOUT_MS, 10_000)
   assert.deepEqual(hostSoundCommand('win32'), {
     file: 'powershell.exe',
     args: [
@@ -98,17 +100,57 @@ test('hostSoundCommand carries the exact native commands and 3 s timeout', () =>
       '-Command',
       '[System.Media.SystemSounds]::Asterisk.Play()',
     ],
-    options: { windowsHide: true, timeout: 3000 },
+    options: { windowsHide: true, timeout: 10_000 },
   })
   assert.deepEqual(hostSoundCommand('darwin'), {
     file: 'afplay',
     args: ['/System/Library/Sounds/Glass.aiff'],
-    options: { timeout: 3000 },
+    options: { timeout: 10_000 },
   })
   assert.equal(hostSoundCommand('linux'), undefined, 'Linux never depends on an external player')
 })
 
-test('playHostSound on Windows is asynchronous, forwards the command and resolves per the callback', async () => {
+test('buildHostCueWav is a valid ~0.41 s mono PCM cue at near-full scale so it is clearly audible', () => {
+  const wav = buildHostCueWav()
+  assert.equal(wav.subarray(0, 4).toString('ascii'), 'RIFF')
+  assert.equal(wav.subarray(8, 12).toString('ascii'), 'WAVE')
+  assert.equal(wav.subarray(12, 16).toString('ascii'), 'fmt ')
+  assert.equal(wav.readUInt16LE(20), 1, 'PCM')
+  assert.equal(wav.readUInt16LE(22), 1, 'mono')
+  assert.equal(wav.readUInt32LE(24), 44_100)
+  assert.equal(wav.readUInt16LE(34), 16, '16-bit samples')
+  const dataBytes = wav.readUInt32LE(40)
+  assert.equal(wav.length, 44 + dataBytes)
+  assert.ok(Math.abs(dataBytes / 2 / 44_100 - 0.41) < 0.01, 'about 410 ms, long enough to notice')
+  let peak = 0
+  let energy = 0
+  const frames = dataBytes / 2
+  for (let index = 0; index < frames; index += 1) {
+    const sample = wav.readInt16LE(44 + index * 2)
+    peak = Math.max(peak, Math.abs(sample))
+    energy += sample * sample
+  }
+  assert.ok(peak >= 0.8 * 32_767, `peak amplitude should be near full scale (got ${peak})`)
+  assert.ok(Math.sqrt(energy / frames) > 0.2 * 32_767, 'the cue has real energy, not silence or a click')
+})
+
+test('ensureHostCueFile writes the loud cue to a readable WAV; hostSoundCommand uses SoundPlayer for it and keeps Asterisk as fallback', () => {
+  const file = ensureHostCueFile()
+  assert.ok(typeof file === 'string' && file.endsWith('dsh-embedded-browser-ask-human.wav'))
+  assert.equal(existsSync(file), true)
+  assert.equal(readFileSync(file).subarray(0, 4).toString('ascii'), 'RIFF')
+  const loud = hostSoundCommand('win32', { cuePath: file })
+  assert.equal(loud.file, 'powershell.exe')
+  assert.ok(loud.args.at(-1).includes('System.Media.SoundPlayer'))
+  assert.ok(loud.args.at(-1).includes(file.replace(/'/g, "''")))
+  assert.ok(loud.args.at(-1).includes('.PlaySync()'))
+  assert.deepEqual(loud.options, { windowsHide: true, timeout: 10_000 })
+  const escaped = hostSoundCommand('win32', { cuePath: "C:\\a'b\\cue.wav" })
+  assert.ok(escaped.args.at(-1).includes("'C:\\a''b\\cue.wav'"))
+  assert.deepEqual(hostSoundCommand('win32').args.at(-1), '[System.Media.SystemSounds]::Asterisk.Play()')
+})
+
+test('playHostSound on Windows is asynchronous, forwards the loud SoundPlayer command and resolves per the callback', async () => {
   const calls = []
   let finish
   const execFileImpl = (...args) => {
@@ -120,8 +162,10 @@ test('playHostSound on Windows is asynchronous, forwards the command and resolve
   assert.equal(calls.length, 1, 'the command is launched before the promise settles')
   const [file, args, options, callback] = calls[0]
   assert.equal(file, 'powershell.exe')
-  assert.deepEqual(args, hostSoundCommand('win32').args)
-  assert.deepEqual(options, { windowsHide: true, timeout: 3000 })
+  assert.deepEqual(args.slice(0, 5), ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command'])
+  assert.match(args[5], /^\(New-Object System\.Media\.SoundPlayer '.*dsh-embedded-browser-ask-human\.wav'\)\.PlaySync\(\)$/)
+  assert.equal(existsSync(args[5].match(/'([^']+)'/)[1]), true, 'the generated WAV exists before the player starts')
+  assert.deepEqual(options, { windowsHide: true, timeout: 10_000 })
   assert.equal(typeof callback, 'function')
   finish(null)
   assert.equal(await playing, true)
@@ -135,7 +179,7 @@ test('playHostSound on macOS uses afplay and unsupported platforms never spawn a
     return { on() {} }
   }
   assert.equal(await playHostSound({ platform: 'darwin', execFileImpl }), true)
-  assert.deepEqual(calls, [['afplay', ['/System/Library/Sounds/Glass.aiff'], { timeout: 3000 }]])
+  assert.deepEqual(calls, [['afplay', ['/System/Library/Sounds/Glass.aiff'], { timeout: 10_000 }]])
   let spawned = 0
   assert.equal(
     await playHostSound({

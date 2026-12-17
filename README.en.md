@@ -148,7 +148,7 @@ By default (`lazyTools: false`), all 27 `browser_embedded_*` tools register at p
 
 - **On-demand tab:** The **Browser / 浏览器** tab opens automatically when a session starts using the browser; conversations that never touch the browser show no extra tab. You can also open it manually from the right-Sidebar guide page.
 - **Toolbar:** Back / Forward / Reload / Repaint, keyboard helpers (`Tab` / `⇧Tab` / `Enter`), **Zoom** (`−` / `Auto` / `+`, manual 50%–150%, **Auto** hands control back to aspect-fit), **Window / 独立窗口** (promote to the plugin's real Chromium window with persistent profile), **Float / 浮窗** (pop out inside DSH; toggles to **Dock / 收回** while floating), **Settings / 设置** (live status summary, three presets, one-click **Reclaim idle memory**, live AI surface-move switches, the **Hand-over sound** switch, `compactTools`, and **Site access & cleanup** for per-domain AI revoke/allow toggles, per-site login clear, and one-click clear all cache & logins), and **Close tab / 结束并清理**.
-- **Hand-over banner:** Shown inside the requesting session's sidebar/float tab; when running in a **standalone window**, an isolated Shadow DOM floating banner is also injected directly inside the page via CDP (survives SSO/QR redirects, replies over a CDP binding unaffected by CSP). Clicking **Done / 我已完成** on either side clears both banners and resumes the AI immediately (optional note supported). A small dot on the tab chip signals a pending human request. A cue sounds once when the request arrives — the desktop host plays the OS notification sound on Windows/macOS and a remote Web UI synthesises a soft two-tone cue with Web Audio (automatic web fallback if the host player fails); it is deduplicated per request and can be turned off in Settings.
+- **Hand-over banner:** Shown inside the requesting session's sidebar/float tab; when running in a **standalone window**, an isolated Shadow DOM floating banner is also injected directly inside the page via CDP (survives SSO/QR redirects, replies over a CDP binding unaffected by CSP). Clicking **Done / 我已完成** on either side clears both banners and resumes the AI immediately (optional note supported). A small dot on the tab chip signals a pending human request. A cue sounds once when the request arrives — on Windows the host plays a self-contained, high-amplitude ~0.41 s two-tone WAV, on macOS the OS notification sound, and a remote Web UI synthesises a soft two-tone cue with Web Audio (automatic web fallback if the host player fails); it is deduplicated per request and can be turned off in Settings.
 
 ---
 
@@ -218,7 +218,7 @@ Override fields in your `cordis.patch.yml` (the `config` object is replaced as a
 | `aiPresentFloat` | `true` | Allow agent to pop the page into a floating panel. |
 | `aiPresentWindow` | `true` | Allow agent to move the page into a real browser window. |
 | `askHumanTimeoutSeconds` | `600` | Default timeout for `browser_embedded_ask_human`. |
-| `askHumanSound` | `true` | Play a cue when an `ask_human` request arrives (OS sound on Windows/macOS, Web Audio fallback elsewhere/on failure); hot-toggleable and persisted from Settings. |
+| `askHumanSound` | `true` | Play a cue when an `ask_human` request arrives (a louder self-contained WAV on Windows, the OS sound on macOS, Web Audio fallback elsewhere/on failure); hot-toggleable and persisted from Settings. |
 | `startTimeoutMs` | `20000` | DevTools readiness timeout after launching Chrome. |
 | `streamTransport` | `'mjpeg'` | Fallback panel frame transport: `mjpeg` (`<img>` pipeline) or `ws` (canvas rollback). |
 | `screencastQuality` | `'balanced'` | JPEG quality preset: `smooth` (70), `balanced` (85), `sharp` (95). |
@@ -269,7 +269,7 @@ Your profile directory (`$DSH_HOME/embedded-browser/profile`) is preserved acros
 ## Development & Testing
 
 ```sh
-npm test   # runs all 55 unit test files (499 tests)
+npm test   # runs all 55 unit test files (501 tests)
 ```
 
 Logs are written under `$DSH_HOME/logs/` (`browser-boot.log`, `browser-import.log`, `browser-stream.log`, `panel-trace.log`). Set `DSH_BROWSER_TRACE=off` to silence panel traces.
