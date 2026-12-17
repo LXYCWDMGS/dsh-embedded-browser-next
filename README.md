@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # 有代理：直接从 GitHub 仓库安装
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.2.0.tgz，再用本地路径安装
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.2.0.tgz
+# 无代理：先从 Releases 下载 dsh-embedded-browser-next-1.2.1.tgz，再用本地路径安装
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.2.1.tgz
 ```
 
-> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.2.0`）。安装后同样需**完整重启 DSH 桌面端**。
+> 发布包见 [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases)（`v1.2.1`）。安装后同样需**完整重启 DSH 桌面端**。
 > **从 `<= 0.2.0`（旧名 `dsh-browser-panel`）升级？** 将 `profileDir` 指向 `$DSH_HOME/browser-panel/profile` 即可保留旧版登录态。
 
 ---
@@ -102,7 +102,7 @@ AI 回合（27 个 browser_embedded_* 工具）
 ```
 
 - **按会话隔离页面、共享身份**：标签页在会话首次调用工具或手动打开面板时懒创建。所有工具均不暴露 `sessionId` 参数，统一从执行上下文 `exec.agent.id` 读取，杜绝跨会话误操作。
-- **同源会话鉴权**：所有 HTTP 路由（`/api/dsh-embedded-browser/state`、`/open`、`/close`、`/open-window`、`/restore-panel`、`/open-external`、`/settings`、`/reclaim-now`、`/mjpeg`、`/sessions`、`/health`、`/debug`、`/human-done`）与 `/stream` WebSocket 升级均复用 DSH Web UI 原生鉴权（同时兼容 DSH 0.2.x `connection.requestRejection` 与 DSH 0.3.0+ `auth: 'required'` / `PeerScope`），无需额外端口、token 或隧道。
+- **同源会话鉴权**：所有 HTTP 路由（`/api/dsh-embedded-browser/state`、`/open`、`/close`、`/open-window`、`/restore-panel`、`/open-external`、`/settings`、`/reclaim-now`、`/sites`、`/sites/policy`、`/sites/clear`、`/mjpeg`、`/sessions`、`/health`、`/debug`、`/human-done`）与 `/stream` WebSocket 升级均复用 DSH Web UI 原生鉴权（同时兼容 DSH 0.2.x `connection.requestRejection` 与 DSH 0.3.0+ `auth: 'required'` / `PeerScope`），无需额外端口、token 或隧道。
 - **原生面板 + 宿主 Chrome 双路路由**：默认开启原生面板浏览器（`realBrowser: on-demand`），当你看着面板时，AI 的工具调用直接路由到你眼前的同一份 DOM；面板关闭、禁用或切到 `window` 层时，自动经 CDP 路由到宿主 Chrome。
 
 ---
@@ -146,8 +146,8 @@ AI 回合（27 个 browser_embedded_* 工具）
 ## 右侧栏面板操作
 
 - **按需弹出**：会话开始使用浏览器时自动打开 **浏览器 / Browser** tab，不用浏览器的会话界面保持清爽；也可在右侧栏引导页手动打开。
-- **工具栏**：后退 / 前进 / 刷新 / 重绘、表单按键（`Tab` / `⇧Tab` / `Enter`）、**缩放**（`−` / `自动` / `+`，手动 50%–150%，点「自动」交回按面板宽高比自适应）、**独立窗口**（切到插件托管的真实 Chromium 窗口，登录态持久保留）、**浮窗**（在 DSH 窗口内弹出浮动面板，浮动时变为 **收回**）、**设置**（实时运行状态、三档预设「省内存 / 均衡 / 多任务常驻」、一键 **释放闲置内存**、AI 换层权限开关与 `compactTools` 精简模式）以及 **结束并清理**。
-- **人工接管横幅**：仅出现在发起请求的会话 tab 内，点 **我已完成** 即可让 AI 继续执行（可选附言）；tab 标签上的小圆点用于提示某会话正在等人。
+- **工具栏**：后退 / 前进 / 刷新 / 重绘、表单按键（`Tab` / `⇧Tab` / `Enter`）、**缩放**（`−` / `自动` / `+`，手动 50%–150%，点「自动」交回按面板宽高比自适应）、**独立窗口**（切到插件托管的真实 Chromium 窗口，登录态持久保留）、**浮窗**（在 DSH 窗口内弹出浮动面板，浮动时变为 **收回**）、**设置**（实时运行状态、三档预设「省内存 / 均衡 / 多任务常驻」、一键 **释放闲置内存**、AI 换层权限开关、`compactTools` 精简模式，以及 **站点授权与清理**——按域名随时收回/重新放出 AI 访问权限、单站清登录与一键清空全部缓存与登录态）以及 **结束并清理**。
+- **人工接管横幅**：在侧栏/浮窗中显示于发起请求的会话 tab 内；处于 **独立窗口** 时，插件还会直接通过 CDP 在独立窗口页面右上角注入隔离的 Shadow DOM 悬浮条（跨 SSO/扫码跳转不丢失，不走网页 `fetch`、不受 CSP 限制），两边任一处点 **我已完成** 即可同步消隐并让 AI 继续执行（可选附言）；tab 标签上的小圆点用于提示某会话正在等人。
 
 ---
 
@@ -267,7 +267,7 @@ dsh plugin --profile desktop remove dsh-embedded-browser-next
 ## 开发与测试
 
 ```sh
-npm test   # 运行全部 49 个单元测试文件（434 项）
+npm test   # 运行全部 53 个单元测试文件（481 项）
 ```
 
 插件日志写入 `$DSH_HOME/logs/`（`browser-boot.log`、`browser-import.log`、`browser-stream.log`、`panel-trace.log`）；设置 `DSH_BROWSER_TRACE=off` 可关闭面板追踪日志。

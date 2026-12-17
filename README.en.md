@@ -47,11 +47,11 @@ dsh plugin --profile web add dsh-embedded-browser-next
 # With a proxy: install straight from the GitHub repository
 dsh plugin --profile web add github:LXYCWDMGS/dsh-embedded-browser-next
 
-# Without one: download dsh-embedded-browser-next-1.2.0.tgz from Releases first, then:
-dsh plugin --profile web add ./dsh-embedded-browser-next-1.2.0.tgz
+# Without one: download dsh-embedded-browser-next-1.2.1.tgz from Releases first, then:
+dsh plugin --profile web add ./dsh-embedded-browser-next-1.2.1.tgz
 ```
 
-> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.2.0`). Fully restart DSH Desktop after installing.
+> Release tarballs: [Releases](https://github.com/LXYCWDMGS/dsh-embedded-browser-next/releases) (`v1.2.1`). Fully restart DSH Desktop after installing.
 > **Upgrading from `<= 0.2.0` (`dsh-browser-panel`)?** Point `profileDir` at `$DSH_HOME/browser-panel/profile` to keep existing logins.
 
 ---
@@ -102,7 +102,7 @@ AI Turn (27 browser_embedded_* tools)
 ```
 
 - **Per-session isolation, shared identity:** Every session gets its own tab (created lazily on first tool call or manual panel open). Tools never take a `sessionId` parameter — each handler reads `exec.agent.id` from the execution context, so one session can never steer another session's tab.
-- **Same-origin authentication:** All HTTP routes (`/api/dsh-embedded-browser/state`, `/open`, `/close`, `/open-window`, `/restore-panel`, `/open-external`, `/settings`, `/reclaim-now`, `/mjpeg`, `/sessions`, `/health`, `/debug`, `/human-done`) and `/stream` WebSocket upgrades sit behind DSH's own Web UI session auth (supporting both DSH 0.2.x `connection.requestRejection` and DSH 0.3.0+ `auth: 'required'` / `PeerScope`). No extra port, token, or tunnel.
+- **Same-origin authentication:** All HTTP routes (`/api/dsh-embedded-browser/state`, `/open`, `/close`, `/open-window`, `/restore-panel`, `/open-external`, `/settings`, `/reclaim-now`, `/sites`, `/sites/policy`, `/sites/clear`, `/mjpeg`, `/sessions`, `/health`, `/debug`, `/human-done`) and `/stream` WebSocket upgrades sit behind DSH's own Web UI session auth (supporting both DSH 0.2.x `connection.requestRejection` and DSH 0.3.0+ `auth: 'required'` / `PeerScope`). No extra port, token, or tunnel.
 - **Native panel + headless/window fallback:** On desktop/web UI with native guest support (`realBrowser: on-demand` by default), the AI routes tool calls directly to the visible panel you are looking at so both of you operate the exact same DOM. When the panel is closed, off, or promoted to `window`, routing seamlessly targets the host Chrome over CDP.
 
 ---
@@ -146,8 +146,8 @@ By default (`lazyTools: false`), all 27 `browser_embedded_*` tools register at p
 ## Sidebar Panel Controls
 
 - **On-demand tab:** The **Browser / 浏览器** tab opens automatically when a session starts using the browser; conversations that never touch the browser show no extra tab. You can also open it manually from the right-Sidebar guide page.
-- **Toolbar:** Back / Forward / Reload / Repaint, keyboard helpers (`Tab` / `⇧Tab` / `Enter`), **Zoom** (`−` / `Auto` / `+`, manual 50%–150%, **Auto** hands control back to aspect-fit), **Window / 独立窗口** (promote to the plugin's real Chromium window with persistent profile), **Float / 浮窗** (pop out inside DSH; toggles to **Dock / 收回** while floating), **Settings / 设置** (live status summary, three presets, one-click **Reclaim idle memory**, live AI surface-move switches, and `compactTools`), and **Close tab / 结束并清理**.
-- **Hand-over banner:** Appears only in the requesting session's tab with a **Done / 我已完成** button (plus an optional note back to the AI). A small dot on the tab chip signals a pending human request.
+- **Toolbar:** Back / Forward / Reload / Repaint, keyboard helpers (`Tab` / `⇧Tab` / `Enter`), **Zoom** (`−` / `Auto` / `+`, manual 50%–150%, **Auto** hands control back to aspect-fit), **Window / 独立窗口** (promote to the plugin's real Chromium window with persistent profile), **Float / 浮窗** (pop out inside DSH; toggles to **Dock / 收回** while floating), **Settings / 设置** (live status summary, three presets, one-click **Reclaim idle memory**, live AI surface-move switches, `compactTools`, and **Site access & cleanup** for per-domain AI revoke/allow toggles, per-site login clear, and one-click clear all cache & logins), and **Close tab / 结束并清理**.
+- **Hand-over banner:** Shown inside the requesting session's sidebar/float tab; when running in a **standalone window**, an isolated Shadow DOM floating banner is also injected directly inside the page via CDP (survives SSO/QR redirects, replies over a CDP binding unaffected by CSP). Clicking **Done / 我已完成** on either side clears both banners and resumes the AI immediately (optional note supported). A small dot on the tab chip signals a pending human request.
 
 ---
 
@@ -267,7 +267,7 @@ Your profile directory (`$DSH_HOME/embedded-browser/profile`) is preserved acros
 ## Development & Testing
 
 ```sh
-npm test   # runs all 49 unit test files (434 tests)
+npm test   # runs all 53 unit test files (481 tests)
 ```
 
 Logs are written under `$DSH_HOME/logs/` (`browser-boot.log`, `browser-import.log`, `browser-stream.log`, `panel-trace.log`). Set `DSH_BROWSER_TRACE=off` to silence panel traces.

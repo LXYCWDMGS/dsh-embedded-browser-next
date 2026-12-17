@@ -6,6 +6,28 @@ All notable public releases of **`dsh-embedded-browser-next`** are documented he
 
 ---
 
+## 1.2.1 — 2026-12-17
+
+In-page human hand-over banner inside the standalone window, per-site AI authorization toggles, and one-click / per-site cache and login cleanup.
+
+### Standalone window `ask_human` overlay & `via: "window"` fix
+
+- **In-page Shadow DOM banner inside standalone windows (`lib/window-overlay.js`).** When `browser_embedded_ask_human` fires on a session running in a standalone headed window, the host injects a closed Shadow DOM floating banner directly into the top document (`position: fixed; top: 12px; right: 16px; z-index: 2147483647`) with the AI's instruction, optional reply note, collapsible toggle, and **Done / 我已完成** button.
+- **Survives SSO/QR redirects & bypasses CSP.** Registered via `Page.addScriptToEvaluateOnNewDocument` (guarded with `window.top !== window` to avoid iframe duplicates) and answered through a CDP `Runtime.addBinding` callback with strict `requestId` matching (no `fetch`, unaffected by site CSP/CORS). Cleans up cleanly on done, timeout, cancel, session close, or browser stop, staying synchronized with the Sidebar banner.
+- **Accurate `via: "window"` reporting.** `browser_embedded_ask_human` now reports `via: "window"` when completed in a standalone headed window (no longer misreporting `via: "headless"` with misleading hints) and skips the 4 s sidebar guest wait when already in standalone window mode.
+
+### Per-site AI authorization & cache/login cleanup
+
+- **Domain authorization gate (`lib/site-policy.js` & `lib/router.js`).** Revoke or restore AI access per domain (matching root and subdomains, e.g. `discord.com` covers `*.discord.com`) persisted in `$DSH_HOME/embedded-browser/settings.json` (`blockedDomains`). Only blocks AI tool calls (`navigate`, `httpFetch`, `download`, and all current-page read/interaction tools) while leaving manual human browsing untouched and allowing the AI to navigate away to an allowed site.
+- **Site inventory & cleanup API (`lib/browser.js` & `lib/routes.js`).** Added 3 DSH 0.3.0+-compatible authenticated routes (`GET /sites`, `POST /sites/policy`, `POST /sites/clear`, bringing the total to 16 HTTP routes): lists persistent-profile logged-in root domains merged with revoked rules without launching Chrome on demand, hot-applies domain policy toggles, and clears either a single domain's cookies + origin storage (`localStorage`/`IndexedDB`/`cache_storage`/etc.) or all browser cookies, cache, and site storage.
+- **Settings drawer upgrade (`lib/client.js`).** Added a **站点授权与清理 / Site access & cleanup** section in the Settings drawer with per-site allow/revoke checkboxes, manual domain blocking, per-site **Clear login / 清登录** (with confirmation), and one-click **Clear all cache & logins / 一键清空全部缓存与登录态** (with confirmation and feedback).
+
+### Verification
+
+- 481 automated tests across 53 test files (47 new tests covering `window-overlay`, `site-policy`, router gating, `/sites*` routes, and `handoverVia`), green on Node 24.
+
+---
+
 ## 1.2.0 — 2026-12-15
 
 Smoother DSH UI performance, clearer AI surface guidance, race-free surface switching, a rebuilt Settings drawer, and DSH 0.3.0-rc.2 auth compatibility.
