@@ -248,8 +248,15 @@ test('the backend persists the live switches and reads compactTools at startup',
   assert.match(routesSource, /reclaim-now/)
 })
 
-test('the settings panel is scrollable, has presets, AI switches, compact toggle and the reclaim button', () => {
-  assert.match(client, /\.deb-settings\{[^}]*max-height:55%;overflow-y:auto/)
+test('the settings panel fills the panel while open, has presets, AI switches, compact toggle and the reclaim button', () => {
+  assert.match(client, /\.deb-settings\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/)
+  assert.match(client, /\.deb-settings\{[^}]*scrollbar-gutter:stable/)
+  assert.match(client, /\.deb-settings::-webkit-scrollbar\{width:10px\}/)
+  assert.match(client, /\.deb-settings::-webkit-scrollbar-track\{background:rgba\(127,127,127,\.14\);border-radius:999px\}/)
+  assert.match(client, /\.deb-settings::-webkit-scrollbar-thumb\{background:rgba\(127,127,127,\.6\);border-radius:999px;min-height:36px\}/)
+  assert.equal(client.includes('max-height:55%'), false, 'the old half-height drawer leaves a white stage strip that reads as unloaded')
+  assert.match(client, /\[data-dsh-embedded-browser\]\[data-settings-open\] \.deb-stage\{display:none\}/)
+  assert.ok(client.includes("'data-settings-open': settingsOpen === true ? 'true' : undefined"))
   assert.match(client, /RECLAIM_NOW_PATH = `\$\{BASE\}\/reclaim-now`/)
   assert.match(client, /id: 'low',[^\n]*patch: \{ mode: 'on-demand', idleMinutes: 5, maxLive: 1, idleShutdownMinutes: 5 \}/)
   assert.match(client, /id: 'balanced',[^\n]*patch: \{ mode: 'on-demand', idleMinutes: 15, maxLive: 3, idleShutdownMinutes: 10 \}/)

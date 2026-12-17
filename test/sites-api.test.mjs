@@ -377,7 +377,7 @@ test('the settings drawer carries the site access & cleanup block in both langua
   ]) {
     assert.ok(client.includes(expected), `client.js should contain: ${expected}`)
   }
-  assert.match(client, /\.deb-settings\{[^}]*max-height:55%;overflow-y:auto/)
+  assert.match(client, /\.deb-settings\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/)
   assert.match(client, /\.deb-site-row\{/)
   assert.match(client, /\.deb-settings-action\.deb-sites-danger\{/)
   assert.match(client, /\.deb-sites-add\{/)
